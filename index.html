@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Football Team Dashboard</title>
+    <style>
+        :root {
+            --primary:       #1a4d2e;
+            --primary-light: #2d6a4f;
+            --primary-dark:  #0f2e1a;
+            --accent:        #52b788;
+            --accent-light:  #74c69d;
+            --bg:            #0d1f13;
+            --surface:       #1b3a26;
+            --surface-2:     #243f2d;
+            --text:          #d8f3dc;
+            --text-muted:    #95c9a8;
+            --gold:          #ffd700;
+            --silver:        #c0c0c0;
+            --bronze:        #cd7f32;
+            --win:           #52b788;
+            --draw:          #adb5bd;
+            --loss:          #e76f51;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        header {
+            background: var(--primary-dark);
+            padding: 28px 24px 20px;
+            text-align: center;
+            border-bottom: 3px solid var(--accent);
+        }
+
+        header h1 {
+            font-size: 2rem;
+            color: var(--accent-light);
+            letter-spacing: 3px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            margin-top: 6px;
+            font-size: 0.95rem;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 28px 16px;
+        }
+
+        .section-title {
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--accent);
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--primary-light);
+        }
+
+        /* ── Hero stat cards ── */
+        .hero-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--primary-light);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-card .icon  { font-size: 1.8rem; margin-bottom: 8px; }
+        .stat-card .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
+        .stat-card .value { font-size: 1.4rem; font-weight: 700; color: var(--accent-light); margin-top: 4px; }
+        .stat-card .sub   { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+
+        /* ── Two-column grid ── */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 28px;
+        }
+
+        @media (max-width: 680px) { .main-grid { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--primary-light);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        /* ── Goals / Assists bars ── */
+        .stat-row {
+            display: flex;
+            align-items: center;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--primary-light);
+            gap: 10px;
+        }
+
+        .stat-row:last-child { border-bottom: none; }
+
+        .stat-name {
+            min-width: 130px;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .stat-bar-wrap {
+            flex: 1;
+            height: 8px;
+            background: var(--primary-light);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .stat-bar {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 4px;
+            transition: width 0.4s ease;
+        }
+
+        .stat-count {
+            font-weight: 700;
+            color: var(--accent-light);
+            min-width: 22px;
+            text-align: right;
+            font-size: 0.95rem;
+        }
+
+        /* ── Player of the Season standings ── */
+        .leaderboard-row {
+            display: flex;
+            align-items: center;
+            padding: 11px 0;
+            border-bottom: 1px solid var(--primary-light);
+            gap: 12px;
+        }
+
+        .leaderboard-row:last-child { border-bottom: none; }
+
+        .rank {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        .rank-1     { background: var(--gold);   color: #333; }
+        .rank-2     { background: var(--silver); color: #333; }
+        .rank-3     { background: var(--bronze); color: #fff; }
+        .rank-other { background: var(--surface-2); color: var(--text-muted); }
+
+        .player-name  { flex: 1; font-weight: 500; }
+        .points-badge { background: var(--primary-light); color: var(--accent-light); padding: 3px 12px; border-radius: 20px; font-weight: 700; }
+        .pts-label    { font-size: 0.7rem; color: var(--text-muted); }
+
+        /* ── Match cards ── */
+        .match-card {
+            background: var(--surface-2);
+            border: 1px solid var(--primary-light);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+
+        .match-header {
+            display: flex;
+            align-items: center;
+            padding: 13px 16px;
+            cursor: pointer;
+            gap: 14px;
+            user-select: none;
+        }
+
+        .match-header:hover { background: rgba(82, 183, 136, 0.08); }
+
+        .result-badge {
+            width: 34px;
+            height: 34px;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .result-W { background: var(--win);  color: #0f2e1a; }
+        .result-D { background: var(--draw); color: #333; }
+        .result-L { background: var(--loss); color: #fff; }
+
+        .match-info        { flex: 1; }
+        .match-opponent    { font-weight: 600; }
+        .match-date        { font-size: 0.78rem; color: var(--text-muted); margin-top: 1px; }
+        .match-score       { font-size: 1.3rem; font-weight: 800; color: var(--accent-light); }
+
+        .chevron { color: var(--text-muted); transition: transform 0.2s; font-size: 0.75rem; }
+        .chevron.open { transform: rotate(180deg); }
+
+        .match-details {
+            display: none;
+            padding: 14px 16px;
+            border-top: 1px solid var(--primary-light);
+            background: var(--surface);
+        }
+
+        .match-details.open { display: block; }
+
+        .detail-section { margin-bottom: 14px; }
+        .detail-section:last-child { margin-bottom: 0; }
+
+        .detail-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 7px;
+        }
+
+        .detail-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .chip {
+            background: var(--primary-light);
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 0.85rem;
+        }
+
+        .vote-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--primary);
+            border: 1px solid var(--primary-light);
+            border-radius: 7px;
+            padding: 5px 11px;
+            font-size: 0.85rem;
+        }
+
+        .vote-pts {
+            background: var(--accent);
+            color: var(--primary-dark);
+            border-radius: 4px;
+            padding: 1px 7px;
+            font-weight: 700;
+            font-size: 0.8rem;
+        }
+
+        .empty { color: var(--text-muted); font-size: 0.85rem; }
+
+        footer {
+            text-align: center;
+            padding: 22px;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            border-top: 1px solid var(--primary-light);
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1 id="teamTitle">⚽ MY TEAM FC</h1>
+    <p id="seasonLabel">Season 2024/25</p>
+</header>
+
+<div class="container">
+    <div class="hero-stats" id="heroStats"></div>
+
+    <div class="main-grid">
+        <div class="card">
+            <div class="section-title">⚽ Top Goalscorers</div>
+            <div id="goalscorers"></div>
+        </div>
+        <div class="card">
+            <div class="section-title">🎯 Top Assists</div>
+            <div id="assists"></div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:28px;">
+        <div class="section-title">🏆 Player of the Season Standings</div>
+        <div id="playerStandings"></div>
+    </div>
+
+    <div>
+        <div class="section-title">📋 Match Results</div>
+        <div id="matchResults"></div>
+    </div>
+</div>
+
+<footer>Last updated: <span id="lastUpdated"></span></footer>
+
+<script>
+// ================================================================
+//  ✏️  EDIT YOUR DATA HERE — update after every game
+// ================================================================
+
+const TEAM_NAME = "My Team FC";   // Your team name
+const SEASON    = "Season 2024/25";
+
+// votes:   who got 3, 2, and 1 points this game (from player vote)
+// goals:   who scored and how many
+// assists: who assisted and how many
+// result:  "W" = win  |  "D" = draw  |  "L" = loss
+
+const MATCHES = [
+    {
+        date:     "2024-09-01",
+        opponent: "Rivals FC",
+        score:    "3-1",
+        result:   "W",
+        goals: [
+            { player: "John Smith",   count: 2 },
+            { player: "Mike Johnson", count: 1 }
+        ],
+        assists: [
+            { player: "Dave Williams", count: 2 },
+            { player: "Tom Brown",     count: 1 }
+        ],
+        votes: {
+            "John Smith":    3,
+            "Dave Williams": 2,
+            "Mike Johnson":  1
+        }
+    },
+    {
+        date:     "2024-09-15",
+        opponent: "City Athletic",
+        score:    "1-1",
+        result:   "D",
+        goals: [
+            { player: "Chris Davis", count: 1 }
+        ],
+        assists: [
+            { player: "James Wilson", count: 1 }
+        ],
+        votes: {
+            "Chris Davis":  3,
+            "James Wilson": 2,
+            "Paul Moore":   1
+        }
+    },
+    {
+        date:     "2024-09-29",
+        opponent: "Town United",
+        score:    "2-0",
+        result:   "W",
+        goals: [
+            { player: "John Smith",   count: 1 },
+            { player: "Steve Taylor", count: 1 }
+        ],
+        assists: [
+            { player: "Mike Johnson",  count: 1 },
+            { player: "Dave Williams", count: 1 }
+        ],
+        votes: {
+            "Steve Taylor": 3,
+            "John Smith":   2,
+            "Dave Williams":1
+        }
+    }
+    // ── Add the next match here, following the same format ──
+];
+
+// ================================================================
+//  Dashboard logic — no need to edit below this line
+// ================================================================
+
+function aggGoals() {
+    const t = {};
+    MATCHES.forEach(m => m.goals.forEach(g => { t[g.player] = (t[g.player] || 0) + g.count; }));
+    return Object.entries(t).sort((a, b) => b[1] - a[1]);
+}
+
+function aggAssists() {
+    const t = {};
+    MATCHES.forEach(m => m.assists.forEach(a => { t[a.player] = (t[a.player] || 0) + a.count; }));
+    return Object.entries(t).sort((a, b) => b[1] - a[1]);
+}
+
+function aggVotes() {
+    const t = {};
+    MATCHES.forEach(m => Object.entries(m.votes).forEach(([p, pts]) => { t[p] = (t[p] || 0) + pts; }));
+    return Object.entries(t).sort((a, b) => b[1] - a[1]);
+}
+
+function fmtDate(d) {
+    return new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+// Hero cards
+function renderHero() {
+    const goals   = aggGoals();
+    const assists = aggAssists();
+    const votes   = aggVotes();
+    const W = MATCHES.filter(m => m.result === "W").length;
+    const D = MATCHES.filter(m => m.result === "D").length;
+    const L = MATCHES.filter(m => m.result === "L").length;
+
+    document.getElementById("heroStats").innerHTML = [
+        { icon: "⚽", label: "Top Goalscorer",       value: goals[0]?.[0]   || "—", sub: goals[0]   ? `${goals[0][1]} goals`   : "No goals yet" },
+        { icon: "🎯", label: "Top Assister",         value: assists[0]?.[0] || "—", sub: assists[0] ? `${assists[0][1]} assists` : "No assists yet" },
+        { icon: "🏆", label: "Player of the Season", value: votes[0]?.[0]   || "—", sub: votes[0]   ? `${votes[0][1]} pts`      : "No votes yet" },
+        { icon: "📊", label: "Season Record",        value: `${W}W  ${D}D  ${L}L`, sub: `${MATCHES.length} game${MATCHES.length !== 1 ? "s" : ""} played` }
+    ].map(c => `
+        <div class="stat-card">
+            <div class="icon">${c.icon}</div>
+            <div class="label">${c.label}</div>
+            <div class="value">${c.value}</div>
+            <div class="sub">${c.sub}</div>
+        </div>
+    `).join("");
+}
+
+// Bar list (goals / assists)
+function renderBarList(id, data, noun) {
+    const max = data[0]?.[1] || 1;
+    document.getElementById(id).innerHTML = data.length === 0
+        ? `<p class="empty">No ${noun} recorded yet.</p>`
+        : data.map(([name, n]) => `
+            <div class="stat-row">
+                <span class="stat-name">${name}</span>
+                <div class="stat-bar-wrap"><div class="stat-bar" style="width:${(n / max) * 100}%"></div></div>
+                <span class="stat-count">${n}</span>
+            </div>
+        `).join("");
+}
+
+// Player of the Season table
+function renderStandings() {
+    const votes = aggVotes();
+    document.getElementById("playerStandings").innerHTML = votes.length === 0
+        ? `<p class="empty">No votes recorded yet.</p>`
+        : votes.map(([name, pts], i) => {
+            const rc = i === 0 ? "rank-1" : i === 1 ? "rank-2" : i === 2 ? "rank-3" : "rank-other";
+            return `
+                <div class="leaderboard-row">
+                    <div class="rank ${rc}">${i + 1}</div>
+                    <span class="player-name">${name}</span>
+                    <span class="points-badge">${pts}</span>
+                    <span class="pts-label">pts</span>
+                </div>
+            `;
+        }).join("");
+}
+
+// Match results
+function renderMatches() {
+    const sorted = [...MATCHES].sort((a, b) => new Date(b.date) - new Date(a.date));
+    document.getElementById("matchResults").innerHTML = sorted.map((m, i) => {
+        const goalsHtml = m.goals.length
+            ? m.goals.map(g => `<span class="chip">⚽ ${g.player}${g.count > 1 ? ` ×${g.count}` : ""}</span>`).join("")
+            : `<span class="empty">None</span>`;
+
+        const assistsHtml = m.assists.length
+            ? m.assists.map(a => `<span class="chip">🎯 ${a.player}${a.count > 1 ? ` ×${a.count}` : ""}</span>`).join("")
+            : `<span class="empty">None</span>`;
+
+        const votesHtml = Object.keys(m.votes).length
+            ? Object.entries(m.votes).sort((a, b) => b[1] - a[1])
+                .map(([p, pts]) => `<div class="vote-chip"><span>${p}</span><span class="vote-pts">${pts} pts</span></div>`).join("")
+            : `<span class="empty">No votes recorded</span>`;
+
+        return `
+            <div class="match-card">
+                <div class="match-header" onclick="toggle(${i})">
+                    <div class="result-badge result-${m.result}">${m.result}</div>
+                    <div class="match-info">
+                        <div class="match-opponent">${m.opponent}</div>
+                        <div class="match-date">${fmtDate(m.date)}</div>
+                    </div>
+                    <div class="match-score">${m.score}</div>
+                    <span class="chevron" id="chev-${i}">▼</span>
+                </div>
+                <div class="match-details" id="det-${i}">
+                    <div class="detail-section">
+                        <div class="detail-label">Goals</div>
+                        <div class="detail-items">${goalsHtml}</div>
+                    </div>
+                    <div class="detail-section">
+                        <div class="detail-label">Assists</div>
+                        <div class="detail-items">${assistsHtml}</div>
+                    </div>
+                    <div class="detail-section">
+                        <div class="detail-label">Player Votes</div>
+                        <div class="detail-items" style="flex-direction:column;gap:5px;">${votesHtml}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function toggle(i) {
+    document.getElementById(`det-${i}`).classList.toggle("open");
+    document.getElementById(`chev-${i}`).classList.toggle("open");
+}
+
+// Boot
+document.getElementById("teamTitle").textContent  = `⚽ ${TEAM_NAME.toUpperCase()}`;
+document.getElementById("seasonLabel").textContent = SEASON;
+document.getElementById("lastUpdated").textContent = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+renderHero();
+renderBarList("goalscorers", aggGoals(),   "goals");
+renderBarList("assists",     aggAssists(), "assists");
+renderStandings();
+renderMatches();
+</script>
+</body>
+</html>
